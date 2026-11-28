@@ -47,7 +47,11 @@ function pieceMarkup(p) {
   return `<span class="piece side-${p.side} type-${p.type}"><span class="piece-icon">${ICONS[p.type]}</span><span class="piece-name">${NAMES[p.type]}</span><span class="piece-forward ${dir < 0 ? 'left' : ''}">${dir > 0 ? '▸' : '◂'}</span></span>`;
 }
 function selectionMoves() {
-  if (mode !== 'play' || !selection) return [];
+  if (!selection) return [];
+  if (mode === 'edit') {
+    if (selection.source !== 'hand') return [];
+    return state.board.flatMap((piece, to) => piece ? [] : [{ to }]);
+  }
   return legalMoves(state, rules).filter(m => selection.source === 'board' ? m.from === selection.index : selection.source === 'hand' && selection.side === state.turn && m.drop === selection.type);
 }
 function renderBoard() {
@@ -64,8 +68,11 @@ function renderBoard() {
     if (destinations.has(i)) classes.push('legal');
     if (threats.has(i)) classes.push('threat');
     if (best?.to === i || preview?.move.to === i) classes.push('pv-target');
-    const label = `${coordinate(i)} ${p ? `${p.side === 0 ? '내' : '상대'} ${NAMES[p.type]}` : '빈칸'}${threats.has(i) ? ' · 상대 공격 범위' : ''}`;
-    return `<button class="${classes.join(' ')}" data-cell="${i}" data-drop="cell" aria-label="${label}"${p ? ` data-source="board" data-index="${i}"` : ''}>${p ? pieceMarkup(p) : ''}<span class="cell-label">${coordinate(i)}</span></button>`;
+    const dropType = best?.to === i ? best.drop : null;
+    if (dropType) classes.push('pv-drop');
+    const label = `${coordinate(i)} ${p ? `${p.side === 0 ? '내' : '상대'} ${NAMES[p.type]}` : '빈칸'}${threats.has(i) ? ' · 상대 공격 범위' : ''}${dropType ? ` · ${NAMES[dropType]} 추천 투입 위치` : ''}`;
+    const dropPreview = dropType ? `<span class="drop-preview" aria-hidden="true"><span>${ICONS[dropType]}</span><small>${NAMES[dropType]} 투입</small></span>` : '';
+    return `<button class="${classes.join(' ')}" data-cell="${i}" data-drop="cell" aria-label="${label}"${p ? ` data-source="board" data-index="${i}"` : ''}>${p ? pieceMarkup(p) : dropPreview}<span class="cell-label">${coordinate(i)}</span></button>`;
   }).join('');
   $('#row-labels').style.gridTemplateRows = `repeat(${shown.height}, 1fr)`;
   $('#row-labels').innerHTML = Array.from({ length: shown.height }, (_, i) => `<span>${i + 1}</span>`).join('');
@@ -86,7 +93,29 @@ function renderInventory() {
   const shown = preview?.state || state;
   for (const side of [0, 1]) {
     const h = shown.hands[side];
-    $(`#inventory-${side}`).innerHTML = `<h3><i class="team-dot ${side === 0 ? 'mine' : 'theirs'}"></i>${side === 0 ? '내 기물' : '상대 기물'}<span style="margin-left:auto;color:#9aabb0;font-size:10px;font-weight:400">${mode === 'edit' ? '선택해 추가' : '포획 기물로 재투입'}</span></h3><div class="palette">${TYPES.map(type => `<button data-source="palette" data-side="${side}" data-type="${type}" class="${selection?.source === 'palette' && selection.side === side && selection.type === type ? 'chosen' : ''}" aria-label="${side === 0 ? '내' : '상대'} ${NAMES[type]} 추가" ${mode === 'play' || preview ? 'disabled' : ''}><span class="${type === 'K' ? 'king-icon' : type === 'G' ? 'gold-icon' : ''}">${ICONS[type]}</span><small>${NAMES[type]}</small></button>`).join('')}</div><div class="hand-heading"><span>포획 기물</span>${mode === 'edit' && !preview ? `<div class="hand-add">${HAND_TYPES.map(t => `<button data-add-hand="${t}" data-side="${side}" aria-label="${side === 0 ? '내' : '상대'} 포획 ${NAMES[t]} 추가">+${NAMES[t]}</button>`).join('')}</div>` : ''}</div><div class="hand" data-drop="hand" data-side="${side}" aria-label="${side === 0 ? '내' : '상대'} 포획 기물 보관함">${HAND_TYPES.filter(t => h[t]).map(type => `<button class="hand-piece ${selection?.source === 'hand' && selection.side === side && selection.type === type ? 'chosen' : ''}" data-source="hand" data-side="${side}" data-type="${type}" aria-label="${side === 0 ? '내' : '상대'} 포획 ${NAMES[type]} ${h[type]}개" ${preview ? 'disabled' : ''}><span>${ICONS[type]}</span><b>${h[type]}</b></button>`).join('') || '<span class="hand-empty">잡은 기물을 여기에 보관</span>'}</div>`;
+    const owner = side === 0 ? '내' : '상대';
+    const dot = side === 0 ? 'mine' : 'theirs';
+    const editable = mode === 'edit' && !preview;
+    const items = HAND_TYPES.filter(type => h[type]).map(type => {
+      const chosen = selection?.source === 'hand' && selection.side === side && selection.type === type;
+      const recommended = !preview && side === state.turn && result?.pv[0]?.drop === type;
+      return `<button class="hand-piece ${chosen ? 'chosen' : ''} ${recommended ? 'recommended-hand' : ''}" data-source="hand" data-side="${side}" data-type="${type}" aria-label="${owner} 포획 ${NAMES[type]} ${h[type]}개${recommended ? ' · 추천 투입 기물' : ''}" aria-pressed="${chosen}" ${preview ? 'disabled' : ''}><span aria-hidden="true">${ICONS[type]}</span><small>${NAMES[type]}</small><b>×${h[type]}</b></button>`;
+    }).join('');
+    const add = editable ? HAND_TYPES.map(type =>
+      `<button type="button" data-add-hand="${type}" data-side="${side}" aria-label="${owner} 포획 ${NAMES[type]} 추가">+${NAMES[type]}</button>`
+    ).join('') : '';
+    $(`#hand-${side}`).innerHTML = `
+      <h3><i class="team-dot ${dot}"></i>${owner} 포획 기물</h3>
+      <div class="hand" data-drop="hand" data-side="${side}" aria-label="${owner} 포획 기물 보관함">
+        ${items || '<span class="hand-empty">포획 기물 없음</span>'}
+      </div>
+      ${add ? `<div class="hand-add">${add}</div>` : ''}`;
+    const palette = TYPES.map(type => {
+      const chosen = selection?.source === 'palette' && selection.side === side && selection.type === type;
+      const iconClass = type === 'K' ? 'king-icon' : type === 'G' ? 'gold-icon' : '';
+      return `<button data-source="palette" data-side="${side}" data-type="${type}" class="${chosen ? 'chosen' : ''}" aria-label="${owner} ${NAMES[type]} 추가" ${editable ? '' : 'disabled'}><span class="${iconClass}">${ICONS[type]}</span><small>${NAMES[type]}</small></button>`;
+    }).join('');
+    $(`#inventory-${side}`).innerHTML = `<h3><i class="team-dot ${dot}"></i>${owner} 기물 추가</h3><div class="palette">${palette}</div>`;
   }
   if (focusedSource) $(`[data-source="${focusedSource.source}"][data-side="${focusedSource.side}"][data-type="${focusedSource.type}"]`)?.focus({ preventScroll: true });
 }
@@ -109,6 +138,11 @@ function render() {
   $('#undo').disabled = !undoStack.length;
   $('#trash').disabled = mode !== 'edit' || !!preview;
   $('#selection-info').textContent = selection ? `${selection.source === 'board' ? NAMES[state.board[selection.index]?.type] : NAMES[selection.type]} 선택됨 · ${mode === 'edit' ? '놓을 칸이나 포획 보관함을 누르세요. 삭제도 가능합니다.' : '표시된 칸을 눌러 이동하세요.'} (Esc로 취소)` : mode === 'edit' ? '자유 배치에서는 이동 규칙에 관계없이 기물을 옮길 수 있습니다.' : '대국 진행에서는 선택한 규칙에 맞는 이동만 가능합니다. 이동 후 차례가 바뀝니다.';
+  const handSummary = state.hands.map((hand, side) => {
+    const pieces = HAND_TYPES.filter(type => hand[type]).map(type => `${NAMES[type]} ×${hand[type]}`);
+    return `${side === 0 ? '내' : '상대'} 포획 기물 · ${pieces.join(', ') || '없음'}`;
+  });
+  $('#analysis-hands').textContent = [...handSummary, rules.drops ? '재투입 허용' : '재투입 꺼짐 · 분석에서 제외'].join(' / ');
   renderBoard(); renderInventory(); renderGuides(); renderResult();
 }
 function renderResult() {
@@ -127,12 +161,16 @@ function renderResult() {
     p = applyMove(p, m, rules);
   }
   const distance = proved && !isDraw ? ` · 최선 대응 시 ${1_000_000 - Math.abs(result.score)}수 이내 종결` : '';
-  area.innerHTML = `<span class="result-status ${proved ? won || isDraw ? '' : 'loss' : 'unknown'}">${busy ? '계산 중 · ' : ''}${proved ? '탐색으로 확정' : '깊이 제한 평가 · 미확정'}</span><h3 class="result-title">${title}</h3><p class="result-description">${proved ? `현재 규칙과 기록을 기준으로 판정했습니다${distance}.` : `완료한 ${result.depth}수 깊이 기준입니다. 더 깊은 탐색에서 추천과 평가가 달라질 수 있습니다.`}</p><div class="result-stats"><span>${result.depth}수 탐색</span><span>${result.nodes.toLocaleString()} 국면</span><span>${(result.elapsedMs / 1000).toFixed(2)}초</span><span>캐시 ${result.hits.toLocaleString()}회</span></div>${best ? `<div class="recommendation"><small>${sideName} 차례의 추천수${best.drop ? ' · 목적 칸 강조' : ' · 보드 화살표'}</small><strong>${describeMove(best, root)}</strong><button id="apply-best" class="button" ${busy ? 'disabled' : ''}>이 수 두기</button></div><div class="pv-heading">예상 수순 <div class="pv-subtitle">각 수를 누르면 해당 위치를 미리 봅니다.</div></div><ol class="pv">${moves.join('')}</ol>` : `<p class="result-description">${proved ? '현재 국면은 이미 종결되었거나 둘 수 있는 수가 없습니다.' : '아직 추천수가 없습니다. 시간을 늘려 다시 분석해 주세요.'}</p>`}${busy ? '<p class="result-description">더 깊은 수순을 계산하고 있습니다…</p>' : ''}`;
+  area.innerHTML = `<span class="result-status ${proved ? won || isDraw ? '' : 'loss' : 'unknown'}">${busy ? '계산 중 · ' : ''}${proved ? '탐색으로 확정' : '깊이 제한 평가 · 미확정'}</span><h3 class="result-title">${title}</h3><p class="result-description">${proved ? `현재 규칙과 기록을 기준으로 판정했습니다${distance}.` : `완료한 ${result.depth}수 깊이 기준입니다. 더 깊은 탐색에서 추천과 평가가 달라질 수 있습니다.`}</p><div class="result-stats"><span>${result.depth}수 탐색</span><span>${result.nodes.toLocaleString()} 국면</span><span>${(result.elapsedMs / 1000).toFixed(2)}초</span><span>캐시 ${result.hits.toLocaleString()}회</span></div>${best ? `<div class="recommendation"><small>${sideName} 차례의 추천수${best.drop ? ' · 포획 기물 재투입' : ' · 보드 화살표'}</small><strong>${describeMove(best, root)}</strong><button id="apply-best" class="button" ${busy ? 'disabled' : ''}>${best.drop ? `${coordinate(best.to)}에 ${NAMES[best.drop]} 투입` : '이 수 두기'}</button></div><div class="pv-heading">예상 수순 <div class="pv-subtitle">각 수를 누르면 해당 위치를 미리 봅니다.</div></div><ol class="pv">${moves.join('')}</ol>` : `<p class="result-description">${proved ? '현재 국면은 이미 종결되었거나 둘 수 있는 수가 없습니다.' : '아직 추천수가 없습니다. 시간을 늘려 다시 분석해 주세요.'}</p>`}${busy ? '<p class="result-description">더 깊은 수순을 계산하고 있습니다…</p>' : ''}`;
 }
 function selectSource(source) {
   if (preview) { toast('현재 판으로 돌아간 뒤 기물을 옮겨 주세요.'); return; }
   if (source.source === 'palette' && mode !== 'edit') return;
   const p = source.source === 'board' ? state.board[source.index] : source;
+  if (mode === 'play' && source.source === 'hand' && !rules.drops) {
+    toast('현재 규칙에서 포획 기물 재투입이 꺼져 있습니다.');
+    return;
+  }
   if (mode === 'play' && p.side !== state.turn) { toast('현재 차례의 기물을 선택해 주세요.'); return; }
   selection = JSON.stringify(selection) === JSON.stringify(source) ? null : source;
   render();
@@ -151,6 +189,10 @@ function executeMove(move) {
 }
 function placeOnCell(source, to) {
   if (preview || !source) return;
+  if (source.source === 'hand' && state.board[to]) {
+    toast('포획 기물은 빈칸에 놓아 주세요.');
+    return;
+  }
   if (mode === 'play') {
     if (source.source === 'palette') return;
     const moves = legalMoves(state, rules).filter(m => m.to === to && (source.source === 'board' ? m.from === source.index : source.side === state.turn && m.drop === source.type));
@@ -216,7 +258,7 @@ function analyze() {
       if (data.type === 'error') { stopWorker(); toast(`계산 오류: ${data.message}`); renderResult(); return; }
       result = data.result;
       if (data.type === 'done') stopWorker();
-      renderBoard(); renderResult();
+      renderBoard(); renderInventory(); renderResult();
     };
     worker.onerror = () => { stopWorker(); toast('계산 작업자를 실행할 수 없습니다. 로컬 서버나 배포 주소로 접속해 주세요.'); renderResult(); };
     worker.postMessage({ id, state: clone(state), rules: { ...rules }, options: { maxDepth: Number($('#depth').value), timeMs: Number($('#time').value) } });
@@ -242,10 +284,10 @@ document.addEventListener('click', e => {
   }
   const sourceEl = e.target.closest('[data-source]');
   if (sourceEl && !sourceEl.disabled) { selectSource(sourceFrom(sourceEl)); return; }
-  const hand = e.target.closest('[data-drop="hand"]');
-  if (hand && selection) { putInHand(selection, Number(hand.dataset.side)); return; }
   const add = e.target.closest('[data-add-hand]');
   if (add) { putInHand({ source: 'palette', type: add.dataset.addHand, side: Number(add.dataset.side) }, Number(add.dataset.side)); return; }
+  const hand = e.target.closest('[data-drop="hand"]');
+  if (hand && selection) { putInHand(selection, Number(hand.dataset.side)); return; }
   const size = e.target.closest('[data-size]');
   if (size && Number(size.dataset.size) !== state.height) {
     const height = Number(size.dataset.size);
@@ -267,6 +309,7 @@ $('#home').onchange = e => commit(() => { rules.aHome = e.target.value; });
 $('#turn').onchange = e => commit(() => { state.turn = Number(e.target.value); });
 $$('[data-rule]').forEach(el => el.onchange = () => commit(() => { rules[el.dataset.rule] = el.type === 'checkbox' ? el.checked : el.value; }));
 $('#threats').onchange = renderBoard;
+$('#open-rules').onclick = () => $('#rules').showModal();
 $('#analyze').onclick = analyze;
 $('#stop').onclick = () => stopWorker(true);
 $('#undo').onclick = () => {

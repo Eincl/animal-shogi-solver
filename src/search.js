@@ -17,9 +17,13 @@ export function evaluate(s, rules) {
     const bonus = p.type === 'T' ? progress * 18 : p.type === 'K' ? 0 : (1.5 - Math.abs(x - 1.5)) * 7 + (s.height / 2 - Math.abs(y - (s.height - 1) / 2)) * 4;
     value += (p.side === s.turn ? 1 : -1) * (VALUES[p.type] + bonus);
   });
-  s.hands.forEach((h, side) => {
-    for (const [type, count] of Object.entries(h)) value += (side === s.turn ? 1 : -1) * VALUES[type] * count * 0.85;
-  });
+  if (rules.drops) {
+    s.hands.forEach((hand, side) => {
+      for (const [type, count] of Object.entries(hand)) {
+        value += (side === s.turn ? 1 : -1) * VALUES[type] * count * 0.85;
+      }
+    });
+  }
   // Heuristic values never overlap the mate score range, even in custom setups.
   return Math.max(-50000, Math.min(50000, Math.round(value)));
 }

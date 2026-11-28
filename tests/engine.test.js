@@ -228,3 +228,26 @@ test('validation requires a single leader per side; move labels use Korean coord
   assert.equal(describeMove({ from: 0, to: 4 }, s), '리더 A1 → A2');
   assert.equal(describeMove({ drop: 'T', to: 5 }, s), '거북이 투입 · B2');
 });
+
+test('a saved captured dolphin can change the result to a forced win by drop', () => {
+  const state = position([[0, 0, 'K'], [2, 1, 'K'], [7, 0, 'D']]);
+  state.hands[0].D = 1;
+  resetHistory(state);
+  const loaded = validateSave(JSON.parse(JSON.stringify({ version: 1, state, rules: rules() })));
+  const result = search(loaded.state, loaded.rules, { maxDepth: 1 });
+  assert.equal(result.outcome, 'win');
+  assert.deepEqual(result.pv[0], { drop: 'D', to: 3 });
+  const next = applyMove(loaded.state, result.pv[0], loaded.rules);
+  assert.equal(next.hands[0].D, 0);
+  assert.deepEqual(next.board[3], { side: 0, type: 'D' });
+  assert.notEqual(search(loaded.state, { ...loaded.rules, drops: false }, { maxDepth: 1 }).outcome, 'win');
+});
+
+test('captured material has evaluation value only when it can be reused', () => {
+  const state = position(kings);
+  const withDolphin = clone(state);
+  withDolphin.hands[0].D = 1;
+  const withoutDrops = rules({ drops: false });
+  assert.ok(evaluate(withDolphin, rules()) > evaluate(state, rules()));
+  assert.equal(evaluate(withDolphin, withoutDrops), evaluate(state, withoutDrops));
+});
