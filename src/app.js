@@ -1,4 +1,4 @@
-import { TYPES, HAND_TYPES, NAMES, ICONS, DEFAULT_RULES, emptyState, initialState, clone, forward, vectors, attacks, resetHistory, terminal, applyMove, legalMoves, validatePosition, validateSave, coordinate, describeMove } from './engine.js';
+import { TYPES, HAND_TYPES, NAMES, ICONS, DEFAULT_RULES, emptyState, initialState, clone, forward, vectors, attacks, resetHistory, reachesPromotionRank, terminal, applyMove, legalMoves, validatePosition, validateSave, coordinate, describeMove } from './engine.js';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const STORAGE = 'animal-shogi-lab-v1';
@@ -223,7 +223,9 @@ function placeOnCell(source, to) {
       const t = target.type === 'G' ? 'T' : target.type;
       state.hands[p.side][t] = Math.min(32, state.hands[p.side][t] + 1);
     }
-    state.board[to] = { ...p };
+    const promote = source.source === 'board' && rules.promotion === 'forced'
+      && reachesPromotionRank(p, source.index, to, rules);
+    state.board[to] = promote ? { ...p, type: 'G' } : { ...p };
   });
 }
 function putInHand(source, side) {

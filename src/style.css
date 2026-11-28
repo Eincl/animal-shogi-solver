@@ -101,7 +101,7 @@ main{max-width:1370px;padding:18px 24px}
 .file-menu-items{position:absolute;right:0;top:calc(100% + 4px);z-index:4;min-width:155px;display:grid;gap:4px;padding:7px;background:#fff;border:1px solid var(--line);box-shadow:0 5px 16px #173e4920;border-radius:8px}
 .file-menu .save-status{display:block;margin:3px 4px;font-size:11px}
 .board-menu summary{min-height:33px;border-color:transparent;background:transparent}
-.board-menu .file-menu-items{right:auto;left:0}
+.board-menu .file-menu-items{inset:auto auto calc(100% + 5px) 0}
 .board-menu .file-menu-items .button{justify-content:flex-start}
 dialog.rules-section{margin:auto;width:min(900px,calc(100% - 24px));max-width:none;max-height:calc(100dvh - 24px);padding:16px 20px;overflow:auto}
 .rules-close{float:right;margin:0 0 8px 12px}

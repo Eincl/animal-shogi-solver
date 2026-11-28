@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { emptyState, initialState, DEFAULT_RULES, clone, resetHistory, positionKey, vectors, attacks, applyMove, legalMoves, terminal, validatePosition, validateSave, describeMove } from '../src/engine.js';
+import { emptyState, initialState, DEFAULT_RULES, clone, resetHistory, positionKey, reachesPromotionRank, vectors, attacks, applyMove, legalMoves, terminal, validatePosition, validateSave, describeMove } from '../src/engine.js';
 import { search, evaluate, MATE } from '../src/search.js';
 
 const rules = overrides => ({ ...DEFAULT_RULES, tryMode: 'off', ...overrides });
@@ -16,6 +16,29 @@ test('boards have exactly four columns and three or four rows', () => {
   for (const height of [3, 4]) {
     const s = initialState(height); assert.equal(s.board.length, 4 * height);
     assert.equal(s.board.filter(Boolean).length, 8); assert.deepEqual(validatePosition(s), []);
+  }
+});
+test('starting positions swap the opponent whale and dolphin on both board sizes and home sides', () => {
+  for (const height of [3, 4]) {
+    for (const aHome of ['left', 'right']) {
+      const s = initialState(height, rules({ aHome }));
+      const ownColumn = aHome === 'left' ? 0 : 3;
+      const opponentColumn = 3 - ownColumn;
+      assert.deepEqual([0, 1, 2].map(row => s.board[row * 4 + ownColumn]?.type), ['W', 'K', 'D']);
+      assert.deepEqual([0, 1, 2].map(row => s.board[row * 4 + opponentColumn]?.type), ['D', 'K', 'W']);
+    }
+  }
+});
+test('a turtle enters the far column based on its side and home direction', () => {
+  for (const [side, aHome] of [[0, 'left'], [1, 'right'], [0, 'right'], [1, 'left']]) {
+    const rightward = (side === 0) === (aHome === 'left');
+    const target = rightward ? 3 : 0;
+    const from = rightward ? 2 : 1;
+    const turtle = { side, type: 'T' };
+    const r = rules({ aHome });
+    assert.ok(reachesPromotionRank(turtle, from, target, r));
+    assert.ok(!reachesPromotionRank(turtle, target, target + 4, r));
+    assert.ok(!reachesPromotionRank({ side, type: 'W' }, from, target, r));
   }
 });
 test('all piece vectors, including six-direction gold turtle, rotate horizontally', () => {

@@ -16,7 +16,8 @@ export function initialState(height = 3, rules = DEFAULT_RULES) {
   const s = emptyState(height);
   const left = rules.aHome === 'left' ? 0 : 1;
   for (const [x, side] of [[0, left], [3, 1 - left]]) {
-    ['W', 'K', 'D'].forEach((type, y) => { s.board[y * 4 + x] = { side, type }; });
+    const pieces = side === 0 ? ['W', 'K', 'D'] : ['D', 'K', 'W'];
+    pieces.forEach((type, y) => { s.board[y * 4 + x] = { side, type }; });
     s.board[4 + (x === 0 ? 1 : 2)] = { side, type: 'T' };
   }
   return resetHistory(s);
@@ -24,6 +25,11 @@ export function initialState(height = 3, rules = DEFAULT_RULES) {
 export const clone = s => structuredClone(s);
 export function forward(side, rules) { return (rules.aHome === 'left' ? 1 : -1) * (side === 0 ? 1 : -1); }
 export function goal(side, rules) { return forward(side, rules) === 1 ? 3 : 0; }
+export function reachesPromotionRank(piece, from, to, rules) {
+  if (piece.type !== 'T') return false;
+  const lastFile = goal(piece.side, rules);
+  return from % 4 !== lastFile && to % 4 === lastFile;
+}
 export function vectors(type, side, rules) {
   const f = forward(side, rules);
   switch (type) {
@@ -98,7 +104,7 @@ function pseudoMoves(s, rules) {
       if (x < 0 || x > 3 || y < 0 || y >= s.height) continue;
       const to = y * 4 + x;
       if (s.board[to]?.side === side) continue;
-      if (p.type === 'T' && x === goal(side, rules) && rules.promotion !== 'off') {
+      if (rules.promotion !== 'off' && reachesPromotionRank(p, from, to, rules)) {
         moves.push({ from, to, promote: true });
         if (rules.promotion === 'optional') moves.push({ from, to });
       } else moves.push({ from, to });
