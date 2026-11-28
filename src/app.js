@@ -396,4 +396,7 @@ document.addEventListener('pointerup', e => endDrag(e));
 document.addEventListener('pointercancel', e => endDrag(e, true));
 window.addEventListener('beforeunload', () => worker?.terminate());
 if (location.protocol === 'file:') toast('분석 기능은 로컬 서버나 배포 주소로 접속해야 실행됩니다. README의 실행 방법을 참고하세요.');
-persist(); render();
+render();
+const startupStatus = $('#startup-status');
+if (startupStatus) startupStatus.hidden = true;
+persist();

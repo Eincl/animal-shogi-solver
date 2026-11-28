@@ -7,7 +7,21 @@
   <meta name="description" content="판을 직접 배치하고 다음 수를 찾아보세요. 브라우저에서 계산하는 동물장기 공략 연구실.">
   <title>한 수의 바다 · 동물장기 공략</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐋</text></svg>">
-  <link rel="stylesheet" href="./src/style.css">
+  <script>
+    // A missing module or a startup exception can otherwise leave an empty board.
+    window.addEventListener('load', () => {
+      const message = document.getElementById('startup-status');
+      if (message.hidden && document.getElementById('app-styles').sheet) return;
+      message.hidden = false;
+      message.querySelector('span').textContent = '화면 파일을 모두 불러오지 못했습니다.';
+      const retry = message.querySelector('a');
+      const url = new URL(location.href);
+      url.searchParams.set('reload', String(Date.now()));
+      retry.href = url.href;
+      retry.hidden = false;
+    });
+  </script>
+  <link id="app-styles" rel="stylesheet" href="./src/style.css">
   <script type="module" src="./src/app.js"></script>
 </head>
 <body>
@@ -25,6 +39,8 @@
     </div>
   </header>
   <main>
+    <p id="startup-status" class="startup-status" role="status"><span>보드를 불러오는 중입니다.</span> <a href="./" hidden>다시 불러오기</a></p>
+    <noscript><p>보드를 표시하려면 브라우저에서 JavaScript를 켜 주세요.</p></noscript>
     <div class="workspace">
       <section id="position" class="playground" aria-label="동물장기 보드와 배치 도구">
         <div class="board-toolbar"><div class="segmented" aria-label="보드 크기"><button data-size="3" aria-pressed="true">4 × 3</button><button data-size="4" aria-pressed="false">4 × 4</button></div><div class="segmented mode-switch" aria-label="조작 모드"><button data-mode="edit" aria-pressed="true">자유 배치</button><button data-mode="play" aria-pressed="false">대국 진행</button></div></div>

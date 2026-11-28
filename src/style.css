@@ -139,3 +139,5 @@ dialog.rules-section{margin:auto;width:min(900px,calc(100% - 24px));max-width:no
   .board-footer>div{gap:0}
   .board-footer .trash,.board-footer .button,.board-menu summary{font-size:11px;padding-inline:4px}
 }
+.startup-status{margin:0 0 12px;padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:white}
+.startup-status a{margin-left:8px;text-decoration:underline;color:#07555b;font-weight:650}
