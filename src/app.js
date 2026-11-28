@@ -129,7 +129,13 @@ function renderGuides() {
 function render() {
   $$('[data-size]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.size) === state.height)));
   $$('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
-  $('#home').value = rules.aHome; $('#turn').value = String(state.turn);
+  $('#home').value = rules.aHome;
+  const turnButton = $('#turn');
+  const currentTurn = state.turn === 0 ? '내 차례' : '상대 차례';
+  const nextTurn = state.turn === 0 ? '상대 차례' : '내 차례';
+  turnButton.dataset.side = String(state.turn);
+  $('#turn-name').textContent = currentTurn;
+  turnButton.setAttribute('aria-label', `다음 차례: ${currentTurn}. 누르면 ${nextTurn}로 변경`);
   $$('[data-rule]').forEach(el => el.type === 'checkbox' ? el.checked = rules[el.dataset.rule] : el.value = rules[el.dataset.rule]);
   $('#board-layout').dataset.home = rules.aHome;
   $('#undo').disabled = !undoStack.length;
@@ -312,7 +318,7 @@ document.addEventListener('click', e => {
   e.target.closest('.file-menu-items button')?.closest('details')?.removeAttribute('open');
 });
 $('#home').onchange = e => commit(() => { rules.aHome = e.target.value; });
-$('#turn').onchange = e => commit(() => { state.turn = Number(e.target.value); });
+$('#turn').onclick = () => commit(() => { state.turn = 1 - state.turn; });
 $$('[data-rule]').forEach(el => el.onchange = () => commit(() => { rules[el.dataset.rule] = el.type === 'checkbox' ? el.checked : el.value; }));
 $('#threats').onchange = renderBoard;
 $('#open-rules').onclick = () => $('#rules').showModal();

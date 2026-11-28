@@ -141,3 +141,14 @@ dialog.rules-section{margin:auto;width:min(900px,calc(100% - 24px));max-width:no
 }
 .startup-status{margin:0 0 12px;padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:white}
 .startup-status a{margin-left:8px;text-decoration:underline;color:#07555b;font-weight:650}
+.turn-setting{display:flex;align-items:center;gap:8px;color:#6c8189;font-size:14px}
+.turn-toggle{display:inline-flex;align-items:center;justify-content:space-between;gap:7px;min-width:112px;min-height:34px;padding:5px 9px;border:1px solid #c8dee8;border-radius:7px;background:#eff6fa;color:#185477;font-size:14px;font-weight:650}
+.turn-toggle .team-dot{background:var(--blue)}
+.turn-toggle:hover{background:#e1eff7}
+.turn-toggle[data-side="1"]{background:#fff2e8;color:#884516;border-color:#efd3be}
+.turn-toggle[data-side="1"] .team-dot{background:var(--orange)}
+.turn-toggle[data-side="1"]:hover{background:#fbe7d6}
+@media(max-width:610px){
+  .turn-setting{flex-direction:column;align-items:flex-start;gap:4px;font-size:12px}
+  .turn-toggle{min-width:101px;font-size:12px}
+}

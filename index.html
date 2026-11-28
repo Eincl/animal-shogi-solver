@@ -44,7 +44,7 @@
     <div class="workspace">
       <section id="position" class="playground" aria-label="동물장기 보드와 배치 도구">
         <div class="board-toolbar"><div class="segmented" aria-label="보드 크기"><button data-size="3" aria-pressed="true">4 × 3</button><button data-size="4" aria-pressed="false">4 × 4</button></div><div class="segmented mode-switch" aria-label="조작 모드"><button data-mode="edit" aria-pressed="true">자유 배치</button><button data-mode="play" aria-pressed="false">대국 진행</button></div></div>
-        <div class="position-settings"><label>내 진영<select id="home"><option value="left">왼쪽 · 오른쪽으로 전진</option><option value="right">오른쪽 · 왼쪽으로 전진</option></select></label><label>다음 차례<select id="turn"><option value="0">내 차례</option><option value="1">상대 차례</option></select></label></div>
+        <div class="position-settings"><label>내 진영<select id="home"><option value="left">왼쪽 · 오른쪽으로 전진</option><option value="right">오른쪽 · 왼쪽으로 전진</option></select></label><div class="turn-setting"><span>다음 차례</span><button id="turn" class="turn-toggle" type="button" data-side="0" aria-label="다음 차례: 내 차례. 누르면 상대 차례로 변경"><i class="team-dot" aria-hidden="true"></i><span id="turn-name">내 차례</span><span aria-hidden="true">⇄</span></button></div></div>
         <div id="board-layout" class="board-layout" data-home="left">
           <div class="side-tools mine-tools"><section id="hand-0" class="captured"></section><div id="inventory-0" class="inventory"></div></div>
           <div class="ocean">
