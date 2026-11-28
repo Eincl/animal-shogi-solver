@@ -44,7 +44,7 @@ function commit(fn, { reset = true } = {}) {
 }
 function pieceMarkup(p) {
   const dir = forward(p.side, rules);
-  return `<span class="piece side-${p.side} type-${p.type}"><span class="piece-icon">${ICONS[p.type]}</span><span class="piece-name">${NAMES[p.type]}</span><span class="piece-forward ${dir < 0 ? 'left' : ''}">${dir > 0 ? '▸' : '◂'}</span></span>`;
+  return `<span class="piece side-${p.side} type-${p.type}"><span class="piece-icon" data-icon="${p.type}">${ICONS[p.type]}</span><span class="piece-name">${NAMES[p.type]}</span><span class="piece-forward ${dir < 0 ? 'left' : ''}">${dir > 0 ? '▸' : '◂'}</span></span>`;
 }
 function selectionMoves() {
   if (!selection) return [];
@@ -71,7 +71,7 @@ function renderBoard() {
     const dropType = best?.to === i ? best.drop : null;
     if (dropType) classes.push('pv-drop');
     const label = `${coordinate(i)} ${p ? `${p.side === 0 ? '내' : '상대'} ${NAMES[p.type]}` : '빈칸'}${threats.has(i) ? ' · 상대 공격 범위' : ''}${dropType ? ` · ${NAMES[dropType]} 추천 투입 위치` : ''}`;
-    const dropPreview = dropType ? `<span class="drop-preview" aria-hidden="true"><span>${ICONS[dropType]}</span><small>${NAMES[dropType]} 투입</small></span>` : '';
+    const dropPreview = dropType ? `<span class="drop-preview" aria-hidden="true"><span data-icon="${dropType}">${ICONS[dropType]}</span><small>${NAMES[dropType]} 투입</small></span>` : '';
     return `<button class="${classes.join(' ')}" data-cell="${i}" data-drop="cell" aria-label="${label}"${p ? ` data-source="board" data-index="${i}"` : ''}>${p ? pieceMarkup(p) : dropPreview}<span class="cell-label">${coordinate(i)}</span></button>`;
   }).join('');
   $('#row-labels').style.gridTemplateRows = `repeat(${shown.height}, 1fr)`;
@@ -99,7 +99,7 @@ function renderInventory() {
     const items = HAND_TYPES.filter(type => h[type]).map(type => {
       const chosen = selection?.source === 'hand' && selection.side === side && selection.type === type;
       const recommended = !preview && side === state.turn && result?.pv[0]?.drop === type;
-      return `<button class="hand-piece ${chosen ? 'chosen' : ''} ${recommended ? 'recommended-hand' : ''}" data-source="hand" data-side="${side}" data-type="${type}" aria-label="${owner} 포획 ${NAMES[type]} ${h[type]}개${recommended ? ' · 추천 투입 기물' : ''}" aria-pressed="${chosen}" ${preview ? 'disabled' : ''}><span aria-hidden="true">${ICONS[type]}</span><small>${NAMES[type]}</small><b>×${h[type]}</b></button>`;
+      return `<button class="hand-piece ${chosen ? 'chosen' : ''} ${recommended ? 'recommended-hand' : ''}" data-source="hand" data-side="${side}" data-type="${type}" aria-label="${owner} 포획 ${NAMES[type]} ${h[type]}개${recommended ? ' · 추천 투입 기물' : ''}" aria-pressed="${chosen}" ${preview ? 'disabled' : ''}><span aria-hidden="true" data-icon="${type}">${ICONS[type]}</span><small>${NAMES[type]}</small><b>×${h[type]}</b></button>`;
     }).join('');
     const add = editable ? HAND_TYPES.map(type =>
       `<button type="button" data-add-hand="${type}" data-side="${side}" aria-label="${owner} 포획 ${NAMES[type]} 추가">+${NAMES[type]}</button>`
@@ -113,7 +113,7 @@ function renderInventory() {
     const palette = TYPES.map(type => {
       const chosen = selection?.source === 'palette' && selection.side === side && selection.type === type;
       const iconClass = type === 'K' ? 'king-icon' : type === 'G' ? 'gold-icon' : '';
-      return `<button data-source="palette" data-side="${side}" data-type="${type}" class="${chosen ? 'chosen' : ''}" aria-label="${owner} ${NAMES[type]} 추가" ${editable ? '' : 'disabled'}><span class="${iconClass}">${ICONS[type]}</span><small>${NAMES[type]}</small></button>`;
+      return `<button data-source="palette" data-side="${side}" data-type="${type}" class="${chosen ? 'chosen' : ''}" aria-label="${owner} ${NAMES[type]} 추가" ${editable ? '' : 'disabled'}><span class="${iconClass}" data-icon="${type}">${ICONS[type]}</span><small>${NAMES[type]}</small></button>`;
     }).join('');
     $(`#inventory-${side}`).hidden = mode !== 'edit' || Boolean(preview);
     $(`#inventory-${side}`).innerHTML = `<h3><i class="team-dot ${dot}"></i>${owner} 기물 추가</h3><div class="palette">${palette}</div>`;
@@ -123,7 +123,7 @@ function renderInventory() {
 function renderGuides() {
   $('#movement-guide').innerHTML = TYPES.map(type => {
     const allowed = vectors(type, 0, rules).map(([dx, dy]) => (dy + 1) * 3 + dx + 1);
-    return `<div class="guide-card"><div class="guide-name"><span>${ICONS[type]}</span>${NAMES[type]}<small>${type === 'T' ? '전방 한 칸' : type === 'G' ? '여섯 방향' : type === 'K' ? '모든 방향' : type === 'W' ? '대각선' : '상하좌우'}</small></div><div class="mini-board" role="img" aria-label="${NAMES[type]} 이동 방향">${Array.from({ length: 9 }, (_, i) => `<i class="${i === 4 ? 'center' : allowed.includes(i) ? 'allowed' : ''}"></i>`).join('')}</div></div>`;
+    return `<div class="guide-card"><div class="guide-name"><span data-icon="${type}">${ICONS[type]}</span>${NAMES[type]}<small>${type === 'T' ? '전방 한 칸' : type === 'G' ? '여섯 방향' : type === 'K' ? '모든 방향' : type === 'W' ? '대각선' : '상하좌우'}</small></div><div class="mini-board" role="img" aria-label="${NAMES[type]} 이동 방향">${Array.from({ length: 9 }, (_, i) => `<i class="${i === 4 ? 'center' : allowed.includes(i) ? 'allowed' : ''}"></i>`).join('')}</div></div>`;
   }).join('');
 }
 function render() {
@@ -380,7 +380,12 @@ document.addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.pointerId) return;
   if (!drag.active && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 7) {
     drag.active = true; document.body.classList.add('dragging');
-    drag.ghost = document.createElement('div'); drag.ghost.className = 'drag-ghost'; drag.ghost.textContent = ICONS[drag.type]; document.body.append(drag.ghost);
+    drag.ghost = document.createElement('div'); drag.ghost.className = 'drag-ghost';
+    const icon = document.createElement('span');
+    icon.dataset.icon = drag.type;
+    icon.textContent = ICONS[drag.type];
+    drag.ghost.append(icon);
+    document.body.append(drag.ghost);
   }
   if (!drag.active) return;
   e.preventDefault(); drag.ghost.style.left = `${e.clientX}px`; drag.ghost.style.top = `${e.clientY}px`;
