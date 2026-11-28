@@ -13,36 +13,52 @@
 <body>
   <header class="topbar">
     <a class="brand" href="./" aria-label="한 수의 바다 홈"><span class="brand-mark">≋</span><span>한 수의 바다<small>동물장기 공략 연구실</small></span></a>
-    <div class="header-actions"><span id="save-status" class="save-status">이 브라우저에 자동 저장</span><button id="save" class="button subtle">저장</button><button id="export" class="button subtle">파일 내보내기</button><button id="import" class="button subtle">불러오기</button><input id="file" type="file" accept=".json,application/json" hidden></div>
+    <div class="header-actions">
+      <button id="open-rules" class="button subtle" type="button">규칙 설정</button>
+      <details class="file-menu"><summary>저장 · 파일</summary><div class="file-menu-items">
+        <span id="save-status" class="save-status">이 브라우저에 자동 저장</span>
+        <button id="save" class="button subtle">지금 저장</button>
+        <button id="export" class="button subtle">파일 내보내기</button>
+        <button id="import" class="button subtle">파일 불러오기</button>
+      </div></details>
+      <input id="file" type="file" accept=".json,application/json" hidden>
+    </div>
   </header>
   <main>
-    <nav class="workbench-nav" aria-label="작업 화면 바로가기">
-      <a href="#position">보드</a><a href="#analysis">분석</a><button id="open-rules" type="button">규칙 설정</button>
-    </nav>
     <div class="workspace">
       <section id="position" class="playground" aria-label="동물장기 보드와 배치 도구">
         <div class="board-toolbar"><div class="segmented" aria-label="보드 크기"><button data-size="3" aria-pressed="true">4 × 3</button><button data-size="4" aria-pressed="false">4 × 4</button></div><div class="segmented mode-switch" aria-label="조작 모드"><button data-mode="edit" aria-pressed="true">자유 배치</button><button data-mode="play" aria-pressed="false">대국 진행</button></div></div>
         <div class="position-settings"><label>내 진영<select id="home"><option value="left">왼쪽 · 오른쪽으로 전진</option><option value="right">오른쪽 · 왼쪽으로 전진</option></select></label><label>다음 차례<select id="turn"><option value="0">내 차례</option><option value="1">상대 차례</option></select></label></div>
-        <div class="ocean">
-          <div class="ocean-top"><span><i class="team-dot mine"></i>내 기물</span><span id="direction-label">오른쪽으로 전진</span><span>상대 기물<i class="team-dot theirs"></i></span></div>
+        <div id="board-layout" class="board-layout" data-home="left">
+          <div class="side-tools mine-tools"><section id="hand-0" class="captured"></section><div id="inventory-0" class="inventory"></div></div>
+          <div class="ocean">
           <div class="coordinates top-coordinates"><span>A</span><span>B</span><span>C</span><span>D</span></div>
           <div class="board-wrap"><div id="row-labels" class="row-labels" aria-hidden="true"></div><div id="board" class="board" role="group" aria-label="동물장기 보드"></div><svg id="arrows" class="arrows" aria-hidden="true"></svg></div>
-          <div class="ocean-bottom"><span id="mode-hint">기물을 드래그하거나, 선택 후 칸을 눌러 배치하세요.</span><label class="toggle-text"><input id="threats" type="checkbox"> 상대 공격 범위</label></div>
           <div id="preview-banner" class="preview-banner" hidden><span id="preview-label"></span><button id="exit-preview">현재 판으로 돌아가기</button></div>
+          </div>
+          <div class="side-tools opponent-tools"><section id="hand-1" class="captured"></section><div id="inventory-1" class="inventory"></div></div>
         </div>
-        <div class="captured-grid" aria-label="양측 포획 기물"><section id="hand-0" class="captured"></section><section id="hand-1" class="captured"></section></div>
-        <div class="board-footer"><div><button id="undo" class="button subtle" disabled>↶ 무르기</button><button id="demo" class="button subtle">기본 예시</button><button id="screenshot" class="button subtle">화면 예시</button><button id="clear" class="button subtle">판 비우기</button></div><button id="trash" class="trash" aria-label="선택 기물 삭제">기물 삭제 <span>×</span></button></div>
-        <div class="inventory-grid"><div id="inventory-0" class="inventory"></div><div id="inventory-1" class="inventory"></div></div>
-        <div id="selection-info" class="selection-info">자유 배치에서는 이동 규칙에 관계없이 기물을 옮길 수 있습니다.</div>
+        <div class="board-footer">
+          <div>
+            <button id="undo" class="button subtle" disabled>↶ 무르기</button>
+            <button id="trash" class="trash" aria-label="선택 기물 삭제">선택 기물 삭제</button>
+            <details class="file-menu board-menu"><summary>판 편집</summary><div class="file-menu-items">
+              <button id="demo" class="button subtle">기본 예시</button><button id="screenshot" class="button subtle">화면 예시</button><button id="clear" class="button subtle">판 비우기</button>
+            </div></details>
+          </div>
+          <label class="toggle-text"><input id="threats" type="checkbox"> 상대 공격 범위</label>
+        </div>
+        <p id="selection-info" class="selection-info" aria-live="polite" hidden></p>
       </section>
       <aside id="analysis" class="analysis-panel" aria-label="분석 결과">
         <h2>판세 분석</h2>
+        <details class="analysis-settings"><summary>탐색 설정</summary>
         <label class="analysis-option">탐색 깊이<select id="depth"><option value="3">3수 · 빠른 확인</option><option value="5">5수 · 가볍게 분석</option><option value="7" selected>7수 · 균형 있게</option><option value="9">9수 · 깊게 분석</option><option value="12">12수 · 더 깊게</option></select></label>
         <label class="analysis-option">최대 계산 시간<select id="time"><option value="1000">1초</option><option value="3000" selected>3초</option><option value="10000">10초</option><option value="30000">30초</option></select></label>
         <p id="analysis-hands" class="analysis-hands"></p>
-        <button id="analyze" class="button primary"><span>✧</span> 최적수 분석</button><button id="stop" class="button stop" hidden>계산 중지 · 완료한 깊이 사용</button>
-        <div id="analysis-result" class="analysis-result" aria-live="polite"><div class="empty-result"><span class="empty-icon">♧</span><h3>어떤 수가 기다릴까요?</h3><p>판을 배치한 뒤 분석을 시작하세요.<br>추천 이동을 보드 위에 표시해 드립니다.</p></div></div>
-        <div class="analysis-note"><span>ⓘ</span><p>‘확정’은 선택한 규칙에서 탐색으로 증명한 결과입니다. 깊이 제한 평가는 승리를 보장하지 않습니다.</p></div>
+        </details>
+        <button id="analyze" class="button primary">최적수 분석</button><button id="stop" class="button stop" hidden>계산 중지 · 완료한 깊이 사용</button>
+        <div id="analysis-result" class="analysis-result" aria-live="polite" hidden></div>
       </aside>
     </div>
     <dialog id="rules" class="rules-section" aria-labelledby="rules-title"><form method="dialog" class="rules-close"><button class="button subtle">닫기</button></form><div class="section-title"><div><h2 id="rules-title">규칙 설정</h2></div><span class="assumption-badge">원본의 세부 규칙은 미확인</span></div>

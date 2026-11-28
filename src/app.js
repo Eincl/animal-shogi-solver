@@ -28,7 +28,7 @@ function persist(explicit = false) {
 function stopWorker(keep = false) {
   if (worker) { worker.terminate(); worker = null; }
   busy = false; requestId++;
-  $('#analyze').disabled = false; $('#analyze').innerHTML = '<span>✧</span> 최적수 분석'; $('#stop').hidden = true;
+  $('#analyze').disabled = false; $('#analyze').textContent = '최적수 분석'; $('#stop').hidden = true;
   if (keep) { renderResult(); toast(result ? '완료한 깊이의 분석 결과를 표시합니다.' : '계산을 중지했습니다. 아직 완료한 깊이가 없습니다.'); }
 }
 function invalidate() {
@@ -115,6 +115,7 @@ function renderInventory() {
       const iconClass = type === 'K' ? 'king-icon' : type === 'G' ? 'gold-icon' : '';
       return `<button data-source="palette" data-side="${side}" data-type="${type}" class="${chosen ? 'chosen' : ''}" aria-label="${owner} ${NAMES[type]} 추가" ${editable ? '' : 'disabled'}><span class="${iconClass}">${ICONS[type]}</span><small>${NAMES[type]}</small></button>`;
     }).join('');
+    $(`#inventory-${side}`).hidden = mode !== 'edit' || Boolean(preview);
     $(`#inventory-${side}`).innerHTML = `<h3><i class="team-dot ${dot}"></i>${owner} 기물 추가</h3><div class="palette">${palette}</div>`;
   }
   if (focusedSource) $(`[data-source="${focusedSource.source}"][data-side="${focusedSource.side}"][data-type="${focusedSource.type}"]`)?.focus({ preventScroll: true });
@@ -130,14 +131,15 @@ function render() {
   $$('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
   $('#home').value = rules.aHome; $('#turn').value = String(state.turn);
   $$('[data-rule]').forEach(el => el.type === 'checkbox' ? el.checked = rules[el.dataset.rule] : el.value = rules[el.dataset.rule]);
-  $('#direction-label').textContent = rules.aHome === 'left' ? '내 전진 방향 · 오른쪽' : '내 전진 방향 · 왼쪽';
-  const teamLabel = side => `<i class="team-dot ${side === 0 ? 'mine' : 'theirs'}"></i>${side === 0 ? '내 기물' : '상대 기물'}`;
-  $('.ocean-top>span:first-child').innerHTML = teamLabel(rules.aHome === 'left' ? 0 : 1);
-  $('.ocean-top>span:last-child').innerHTML = teamLabel(rules.aHome === 'left' ? 1 : 0);
-  $('#mode-hint').textContent = mode === 'edit' ? '기물을 드래그하거나, 선택 후 칸을 눌러 배치하세요.' : `${state.turn === 0 ? '내' : '상대'} 차례 · 기물을 선택하면 가능한 칸이 표시됩니다.`;
+  $('#board-layout').dataset.home = rules.aHome;
   $('#undo').disabled = !undoStack.length;
-  $('#trash').disabled = mode !== 'edit' || !!preview;
-  $('#selection-info').textContent = selection ? `${selection.source === 'board' ? NAMES[state.board[selection.index]?.type] : NAMES[selection.type]} 선택됨 · ${mode === 'edit' ? '놓을 칸이나 포획 보관함을 누르세요. 삭제도 가능합니다.' : '표시된 칸을 눌러 이동하세요.'} (Esc로 취소)` : mode === 'edit' ? '자유 배치에서는 이동 규칙에 관계없이 기물을 옮길 수 있습니다.' : '대국 진행에서는 선택한 규칙에 맞는 이동만 가능합니다. 이동 후 차례가 바뀝니다.';
+  $('#trash').hidden = mode !== 'edit' || Boolean(preview);
+  $('#trash').setAttribute('aria-disabled', String(!selection));
+  $('#selection-info').hidden = !selection;
+  if (selection) {
+    const type = selection.source === 'board' ? state.board[selection.index]?.type : selection.type;
+    $('#selection-info').textContent = `${NAMES[type]} 선택됨 · ${mode === 'edit' ? '놓을 칸을 선택하세요.' : '표시된 칸에 둘 수 있습니다.'}`;
+  }
   const handSummary = state.hands.map((hand, side) => {
     const pieces = HAND_TYPES.filter(type => hand[type]).map(type => `${NAMES[type]} ×${hand[type]}`);
     return `${side === 0 ? '내' : '상대'} 포획 기물 · ${pieces.join(', ') || '없음'}`;
@@ -147,8 +149,9 @@ function render() {
 }
 function renderResult() {
   const area = $('#analysis-result');
+  area.hidden = !busy && !result;
   if (!result) {
-    area.innerHTML = busy ? '<div class="empty-result"><span class="empty-icon">≋</span><h3>다음 수를 살펴보고 있습니다.</h3><p>첫 번째 깊이를 계산하고 있습니다.<br>판을 수정하면 계산이 취소됩니다.</p></div>' : '<div class="empty-result"><span class="empty-icon">♧</span><h3>어떤 수가 기다릴까요?</h3><p>판을 배치한 뒤 분석을 시작하세요.<br>추천 이동을 보드 위에 표시해 드립니다.</p></div>';
+    area.textContent = busy ? '가능한 수를 계산하고 있습니다…' : '';
     return;
   }
   const root = resultState, sideName = root.turn === 0 ? '내' : '상대';
@@ -304,6 +307,7 @@ document.addEventListener('click', e => {
   if (modeButton) { mode = modeButton.dataset.mode; selection = null; preview = null; render(); return; }
   const pv = e.target.closest('[data-pv]'); if (pv) { showPV(Number(pv.dataset.pv)); return; }
   if (e.target.closest('#apply-best') && result?.pv[0] && !busy) executeMove(result.pv[0]);
+  e.target.closest('.file-menu-items button')?.closest('details')?.removeAttribute('open');
 });
 $('#home').onchange = e => commit(() => { rules.aHome = e.target.value; });
 $('#turn').onchange = e => commit(() => { state.turn = Number(e.target.value); });
